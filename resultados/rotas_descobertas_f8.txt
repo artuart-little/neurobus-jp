@@ -1,0 +1,79 @@
+====================================================================================================================
+ NEUROBUS JOÃO PESSOA v4.2 — MALHA FIXA DESCOBERTA (FROTA = 8 LINHAS · GERAÇÃO 260)
+====================================================================================================================
+ Fitness Total        : 56,551.50
+ Demanda OD Gerada    : 2817 passageiros inteiros (60 passos · buffer baldeação = 2p)
+ Entregas Concluídas  : 2226 (Diretas: 2083 [93.6%] | Pós-Integração: 143)
+ Tempo Médio a Bordo  : 8.37 passos/pax (18622 pax-passos · W=0.65)
+ Integrações / Retidos: 199 baldeações | Aband. Int.: 24 | Retidos a bordo: 336 | Em fila final: 255
+ Cobertura das Paradas: 28/28 (100.0%) | Esquecidas: Nenhuma (0)
+ Especialização Frota : Diversidade = 75.1% (Jaccard = 24.9% · Deadzone <= 25%) | Paradas Exclusivas: 0
+ Espera Máx / Ciclo   : Espera Máx = 14.7 passos (SLA <= 18p) | Volta Máxima = 109.4 min (teto <= 115 min)
+ Distância / Fechadas : Distância Total = 1171.70 km | Linhas Fechadas: 8/8
+ Composição da Malha  : 0 Alimentadora/Micro-ciclo · 8 Troncal/Circular | 8 Circular · 0 Ida e Volta
+====================================================================================================================
+
+[B1] [CIRC] Troncal / Circular | Circular | T. Penha ↻ T. Penha | Hubs Interm.: T. Varadouro, T. Lagoa
+  Itinerário Fixo    : T. Penha -> Mang. VIII -> Valentina -> Geisel -> Cristo Mazilli -> Cruz Armas -> T. Varadouro -> T. Lagoa -> Independência -> Esp. Cultural -> Tambaú Int. -> Busto Tambaú -> Cabo Branco -> Seixas -> Penha -> T. Penha
+  Itinerário (IDs)   : term_penha -> mangabeira_viii -> valentina -> geisel -> cristo_mazilli -> cruz_armas -> varadouro -> lagoa -> independencia -> espaco_cultural -> tambau_interno -> tambau_busto -> cabo_branco -> seixas -> penha -> term_penha
+  Extensão / Ciclo   : Viagem única=36.96 km (107.5 min) | Volta completa=36.96 km (107.5 min) | Voltas no turno=4 (60 passos, 147.8 km)
+  Movimentação (int) : Sobem=347 | Entr. Diretas=264 | Pós-Integ.=25 | Integrações=26 | Retidos=32 | Pico=59/80
+  Porte Sugerido     : Padron (41-80)
+  Cobertura / Zonas  : 12 paradas interm. | 0 exclusivas ((nenhuma)) | Regiões: Centro, Extremo Leste, Oeste / Cristo, Orla Leste, Orla Norte, Sul / Mangabeira
+--------------------------------------------------------------------------------------------------------------------
+[B2] [CIRC] Troncal / Circular | Circular | T. Bessa ↻ T. Bessa | Hubs Interm.: T. Penha, T. Mangabeira
+  Itinerário Fixo    : T. Bessa -> Bessa -> Retão Manaíra -> Busto Tambaú -> Cabo Branco -> Seixas -> Penha -> T. Penha -> Mang. VIII -> T. Mangabeira -> Josefa Tav. -> Pç. da Paz -> UFPB -> Expedic. -> Esp. Cultural -> Manaíra Shop. -> T. Bessa
+  Itinerário (IDs)   : term_bessa -> bessa -> retao_manaira -> tambau_busto -> cabo_branco -> seixas -> penha -> term_penha -> mangabeira_viii -> term_mangabeira -> josefa_taveira -> praca_paz -> ufpb_reitoria -> expedicionarios -> espaco_cultural -> manaira_shopping -> term_bessa
+  Extensão / Ciclo   : Viagem única=36.12 km (106.0 min) | Volta completa=36.12 km (106.0 min) | Voltas no turno=3 (60 passos, 134.9 km)
+  Movimentação (int) : Sobem=411 | Entr. Diretas=287 | Pós-Integ.=24 | Integrações=30 | Retidos=70 | Pico=73/80
+  Porte Sugerido     : Padron (41-80)
+  Cobertura / Zonas  : 13 paradas interm. | 0 exclusivas ((nenhuma)) | Regiões: Centro, Extremo Leste, Orla Leste, Orla Norte, Sul / Mangabeira, UFPB / Bancários
+--------------------------------------------------------------------------------------------------------------------
+[B3] [CIRC] Troncal / Circular | Circular | T. Lagoa ↻ T. Lagoa | Hubs Interm.: T. Mangabeira
+  Itinerário Fixo    : T. Lagoa -> Torre -> HULW -> Pç. da Paz -> Mang. Shop. -> Josefa Tav. -> Valentina -> T. Mangabeira -> CI-UFPB -> Jd. Cid. Univ. -> UFPB -> Expedic. -> Esp. Cultural -> Independência -> T. Lagoa
+  Itinerário (IDs)   : lagoa -> torre -> hulw -> praca_paz -> mangabeira_shop -> josefa_taveira -> valentina -> term_mangabeira -> ci_ufpb -> jd_cidade_univ -> ufpb_reitoria -> expedicionarios -> espaco_cultural -> independencia -> lagoa
+  Extensão / Ciclo   : Viagem única=29.93 km (87.6 min) | Volta completa=29.93 km (87.6 min) | Voltas no turno=4 (60 passos, 127.6 km)
+  Movimentação (int) : Sobem=357 | Entr. Diretas=291 | Pós-Integ.=8 | Integrações=25 | Retidos=33 | Pico=61/80
+  Porte Sugerido     : Padron (41-80)
+  Cobertura / Zonas  : 12 paradas interm. | 0 exclusivas ((nenhuma)) | Regiões: Centro, Sul / Mangabeira, UFPB / Bancários
+--------------------------------------------------------------------------------------------------------------------
+[B4] [CIRC] Troncal / Circular | Circular | T. Lagoa ↻ T. Lagoa | Hubs Interm.: T. Varadouro
+  Itinerário Fixo    : T. Lagoa -> T. Varadouro -> Cruz Armas -> Cristo Res. -> B. Indústrias -> Geisel -> Josefa Tav. -> Mang. Shop. -> CI-UFPB -> Jd. Cid. Univ. -> UFPB -> Expedic. -> Torre -> T. Lagoa
+  Itinerário (IDs)   : lagoa -> varadouro -> cruz_armas -> cristo_interno -> bairro_industrias -> geisel -> josefa_taveira -> mangabeira_shop -> ci_ufpb -> jd_cidade_univ -> ufpb_reitoria -> expedicionarios -> torre -> lagoa
+  Extensão / Ciclo   : Viagem única=36.09 km (106.5 min) | Volta completa=36.09 km (106.5 min) | Voltas no turno=4 (60 passos, 170.2 km)
+  Movimentação (int) : Sobem=354 | Entr. Diretas=269 | Pós-Integ.=7 | Integrações=38 | Retidos=40 | Pico=59/80
+  Porte Sugerido     : Padron (41-80)
+  Cobertura / Zonas  : 11 paradas interm. | 0 exclusivas ((nenhuma)) | Regiões: Centro, Oeste / Cristo, Sul / Mangabeira, UFPB / Bancários
+--------------------------------------------------------------------------------------------------------------------
+[B5] [CIRC] Troncal / Circular | Circular | T. Mangabeira ↻ T. Mangabeira
+  Itinerário Fixo    : T. Mangabeira -> Mang. Shop. -> Pç. da Paz -> HULW -> Torre -> Jaguaribe -> Cruz Armas -> B. Indústrias -> Cristo Res. -> Cristo Mazilli -> Geisel -> Valentina -> Josefa Tav. -> T. Mangabeira
+  Itinerário (IDs)   : term_mangabeira -> mangabeira_shop -> praca_paz -> hulw -> torre -> jaguaribe -> cruz_armas -> bairro_industrias -> cristo_interno -> cristo_mazilli -> geisel -> valentina -> josefa_taveira -> term_mangabeira
+  Extensão / Ciclo   : Viagem única=34.49 km (98.7 min) | Volta completa=34.49 km (98.7 min) | Voltas no turno=4 (60 passos, 158.9 km)
+  Movimentação (int) : Sobem=251 | Entr. Diretas=199 | Pós-Integ.=5 | Integrações=21 | Retidos=26 | Pico=46/80
+  Porte Sugerido     : Padron (41-80)
+  Cobertura / Zonas  : 12 paradas interm. | 0 exclusivas ((nenhuma)) | Regiões: Centro, Oeste / Cristo, Sul / Mangabeira, UFPB / Bancários
+--------------------------------------------------------------------------------------------------------------------
+[B6] [CIRC] Troncal / Circular | Circular | T. Penha ↻ T. Penha | Hubs Interm.: T. Lagoa, T. Varadouro
+  Itinerário Fixo    : T. Penha -> CI-UFPB -> Jd. Cid. Univ. -> Altiplano -> Cabo Branco -> Busto Tambaú -> Retão Manaíra -> Manaíra Shop. -> Independência -> T. Lagoa -> T. Varadouro -> Jaguaribe -> Torre -> HULW -> Pç. da Paz -> Mang. Shop. -> Mang. VIII -> T. Penha
+  Itinerário (IDs)   : term_penha -> ci_ufpb -> jd_cidade_univ -> altiplano -> cabo_branco -> tambau_busto -> retao_manaira -> manaira_shopping -> independencia -> lagoa -> varadouro -> jaguaribe -> torre -> hulw -> praca_paz -> mangabeira_shop -> mangabeira_viii -> term_penha
+  Extensão / Ciclo   : Viagem única=36.80 km (109.4 min) | Volta completa=36.80 km (109.4 min) | Voltas no turno=3 (60 passos, 130.7 km)
+  Movimentação (int) : Sobem=415 | Entr. Diretas=303 | Pós-Integ.=35 | Integrações=23 | Retidos=54 | Pico=79/80
+  Porte Sugerido     : Padron (41-80)
+  Cobertura / Zonas  : 14 paradas interm. | 0 exclusivas ((nenhuma)) | Regiões: Centro, Orla Leste, Orla Norte, Sul / Mangabeira, UFPB / Bancários
+--------------------------------------------------------------------------------------------------------------------
+[B7] [CIRC] Troncal / Circular | Circular | T. Varadouro ↻ T. Varadouro | Hubs Interm.: T. Lagoa, T. Bessa
+  Itinerário Fixo    : T. Varadouro -> T. Lagoa -> Independência -> Manaíra Shop. -> Bessa -> T. Bessa -> Retão Manaíra -> Tambaú Int. -> UFPB -> Pç. da Paz -> Josefa Tav. -> Geisel -> Cristo Mazilli -> Jaguaribe -> T. Varadouro
+  Itinerário (IDs)   : varadouro -> lagoa -> independencia -> manaira_shopping -> bessa -> term_bessa -> retao_manaira -> tambau_interno -> ufpb_reitoria -> praca_paz -> josefa_taveira -> geisel -> cristo_mazilli -> jaguaribe -> varadouro
+  Extensão / Ciclo   : Viagem única=37.24 km (107.8 min) | Volta completa=37.24 km (107.8 min) | Voltas no turno=4 (60 passos, 159.0 km)
+  Movimentação (int) : Sobem=386 | Entr. Diretas=280 | Pós-Integ.=32 | Integrações=27 | Retidos=47 | Pico=64/80
+  Porte Sugerido     : Padron (41-80)
+  Cobertura / Zonas  : 11 paradas interm. | 0 exclusivas ((nenhuma)) | Regiões: Centro, Oeste / Cristo, Orla Norte, Sul / Mangabeira, UFPB / Bancários
+--------------------------------------------------------------------------------------------------------------------
+[B8] [CIRC] Troncal / Circular | Circular | T. Varadouro ↻ T. Varadouro | Hubs Interm.: T. Lagoa
+  Itinerário Fixo    : T. Varadouro -> Cruz Armas -> B. Indústrias -> Cristo Res. -> Cristo Mazilli -> HULW -> UFPB -> Altiplano -> Cabo Branco -> Busto Tambaú -> Retão Manaíra -> Tambaú Int. -> Esp. Cultural -> Independência -> T. Lagoa -> T. Varadouro
+  Itinerário (IDs)   : varadouro -> cruz_armas -> bairro_industrias -> cristo_interno -> cristo_mazilli -> hulw -> ufpb_reitoria -> altiplano -> cabo_branco -> tambau_busto -> retao_manaira -> tambau_interno -> espaco_cultural -> independencia -> lagoa -> varadouro
+  Extensão / Ciclo   : Viagem única=35.62 km (102.5 min) | Volta completa=35.62 km (102.5 min) | Voltas no turno=4 (60 passos, 142.5 km)
+  Movimentação (int) : Sobem=240 | Entr. Diretas=190 | Pós-Integ.=7 | Integrações=9 | Retidos=34 | Pico=45/80
+  Porte Sugerido     : Padron (41-80)
+  Cobertura / Zonas  : 13 paradas interm. | 0 exclusivas ((nenhuma)) | Regiões: Centro, Oeste / Cristo, Orla Leste, Orla Norte, UFPB / Bancários
+--------------------------------------------------------------------------------------------------------------------

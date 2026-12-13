@@ -1,0 +1,20 @@
+# Ambiente virtual e caches do Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Pastas internas que NÃO devem ir para o GitHub
+docs/
+slides_assets/
+resultados_antigos/
+**/docs/
+**/slides_assets/
+**/resultados_antigos/
+
+# Arquivos locais de SO e IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
