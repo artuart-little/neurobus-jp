@@ -1,8 +1,7 @@
-"""Gera os snapshots headless da Frota 7 em resultados/ e consolida os PNGs de slides em docs/slides_assets/."""
+"""Gera os snapshots headless da Frota 7 sem duplicar arquivos entre resultados/ e docs/slides_assets/."""
 
 import os
 from pathlib import Path
-import shutil
 import sys
 
 # Garante execução 100% headless no Pygame (sem abrir janela nem travar o terminal)
@@ -51,7 +50,7 @@ def gerar_snapshots_frota7(destino: Path) -> None:
     try:
         capturas = [
             (
-                destino / "mapa_frota7_geral.png",
+                config.RESULTADOS_DIR / "mapa_frota7_geral.png",
                 None,
                 False,
                 "Frota 7 · Malha Completa",
@@ -85,11 +84,9 @@ def gerar_snapshots_frota7(destino: Path) -> None:
                 mostrar_atalho_pular=False,
             )
             pygame.image.save(vis.tela, str(caminho_png))
-            if caminho_png.name == "mapa_frota7_geral.png":
-                shutil.copy2(caminho_png, config.RESULTADOS_DIR / "mapa_frota7_geral.png")
             tam_kb = caminho_png.stat().st_size / 1024.0
             print(
-                f"[OK] Snapshot salvo: {caminho_png.name} "
+                f"[OK] Snapshot salvo: {caminho_png.relative_to(ROOT_DIR)} "
                 f"({vis.largura}x{vis.altura}px, {tam_kb:.1f} KB)"
             )
     finally:
@@ -97,30 +94,28 @@ def gerar_snapshots_frota7(destino: Path) -> None:
 
 
 def gerar_e_copiar_graficos(destino: Path) -> None:
-    """Gera rede_neural_f7.png a partir do .npz congelado e copia os gráficos finais para docs/slides_assets/."""
+    """Gera rede_neural_f7.png a partir do .npz congelado e valida os gráficos oficiais em resultados/."""
+    del destino  # Mantido na assinatura por compatibilidade; gráficos ficam apenas em resultados/
     caminho_f7 = config.RESULTADOS_DIR / "melhor_neurobus_f7.npz"
 
-    # Gera diagrama oficial da MLP da Frota 7 (ponto ótimo)
+    # Gera diagrama oficial da MLP da Frota 7 (ponto ótimo) diretamente em resultados/
     saida_rede_f7_res = config.RESULTADOS_DIR / "rede_neural_f7.png"
     desenhar_rede_neural(caminho_modelo=caminho_f7, caminho_saida=saida_rede_f7_res)
-    shutil.copy2(saida_rede_f7_res, destino / "rede_neural_f7.png")
-    print(f"[OK] Diagrama MLP Frota 7 salvo em: {destino / 'rede_neural_f7.png'}")
+    print(f"[OK] Diagrama MLP Frota 7 salvo em: {saida_rede_f7_res.relative_to(ROOT_DIR)}")
 
-    # Copia gráficos finais já existentes em resultados/ (sem alterar .npz)
-    arquivos_para_copiar = [
+    # Verifica que os gráficos oficiais existem em resultados/ (sem duplicar em docs/slides_assets/)
+    graficos_esperados = [
         "comparativo_frota.png",
         "grafico_aprendizado_f7.png",
         "grafico_aprendizado_f10.png",
         "rede_neural_conexoes.png",
     ]
-    for nome in arquivos_para_copiar:
+    for nome in graficos_esperados:
         origem = config.RESULTADOS_DIR / nome
         if not origem.exists():
             raise FileNotFoundError(f"Gráfico esperado ausente em resultados/: {origem}")
-        alvo = destino / nome
-        shutil.copy2(origem, alvo)
-        tam_kb = alvo.stat().st_size / 1024.0
-        print(f"[OK] Copiado para docs/slides_assets/: {nome} ({tam_kb:.1f} KB)")
+        tam_kb = origem.stat().st_size / 1024.0
+        print(f"[OK] Gráfico validado em resultados/: {nome} ({tam_kb:.1f} KB)")
 
 
 def main() -> None:

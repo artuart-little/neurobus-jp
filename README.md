@@ -116,7 +116,8 @@ pip install -r requirements.txt
 | :--- | :--- |
 | **Visualizar a Frota 7 vencedora no Pygame** | `python -m src.treinamento --ver --frota 7 --fps 6` |
 | Visualizar outra frota treinada (`5`, `8` ou `10`) | `python -m src.treinamento --ver --frota 10 --fps 6` |
-| Assistir à evolução em tempo real no Pygame | `python -m src.treinamento --evolucao --frota 7 --geracoes 60` |
+| **Visualizar evolução instantânea (`0 ms`) da Frota 7** | `python -m src.treinamento --evolucao --frota 7` |
+| Treinar e visualizar evolução ao vivo (em tempo real) | `python -m src.treinamento --evolucao --frota 7 --ao-vivo --geracoes 60` |
 | Treinar uma frota do zero (headless) | `python -m src.treinamento --treinar --frota 7 --geracoes 260 --seed 42` |
 | Gerar comparativo `5 vs. 7 vs. 8 vs. 10` (usa `.npz` salvos) | `python -m src.treinamento --comparar-frota --frotas 5 7 8 10` |
 | Validar grafo, construtor e simulador OD | `python -m src.ambiente` |
@@ -131,7 +132,8 @@ pip install -r requirements.txt
 | `0` | Volta para a visão geral com todas as linhas |
 | `C` | Mostra/oculta distâncias (`km`) nos corredores e legenda de terminais |
 | `H` | Destaca paradas críticas (alta espera / SLA) |
-| `ESPAÇO` / `↑` `↓` / `R` / `ESC` | Pausar · ajustar velocidade (`passos/s`) · reiniciar turno · sair |
+| `ESPAÇO` / `↑` `↓` / `R` / `ESC` | Pausar · ajustar velocidade (`passos/s`) · animar/reiniciar turno · sair |
+| `N` / `B` / `G` / `D` *(no `--evolucao`)* | Próximo/anterior marco (`0 ms`) · alternar Início ↔ Campeã · rastro fantasma inicial |
 
 ---
 
@@ -141,18 +143,25 @@ pip install -r requirements.txt
 neurobus-jp/
 ├── assets/
 │   └── mapa_jp.png                      # Fundo georreferenciado de João Pessoa (OSM Dark Matter)
+├── docs/
+│   ├── GUIA_APRESENTACAO.md             # Roteiro dos 12 slides, demo Pygame e referência técnica v4.2
+│   ├── GUIA_ESTUDO_FIEL_AULA.md         # Alinhamento com os slides da disciplina, conta da MLP e 15 Q&As
+│   └── slides_assets/                   # Ativos exclusivos de slides (GIF da evolução e mapas B1/B4)
 ├── resultados/
 │   ├── melhor_neurobus_f{5,7,8,10}.npz  # Modelos v4.2 congelados (pesos + DNA + histórico)
 │   ├── rotas_descobertas_f{5,7,8,10}.{txt,json}
 │   ├── grafico_aprendizado_f{5,7,8,10}.png
 │   ├── comparativo_frota.png            # Comparativo 5 vs. 7 vs. 8 vs. 10 linhas
 │   ├── mapa_frota7_geral.png            # Snapshot da Frota 7 vencedora
+│   ├── painel_evolucao_f7.png           # Painel 2x2: Geração 0 Sem Treino -> Geração 260 Campeã
+│   ├── marcos_evolucao_f7.npz           # 6 marcos pré-gravados para replay instantâneo (0 ms)
 │   ├── rede_neural_f7.png               # Pesos da MLP (Frota 7)
 │   └── rede_neural_conexoes.png         # Pesos da MLP (Frota 10)
 ├── scripts/
 │   ├── baixar_mapa_jp.py                # Baixa tiles OSM no bounding box Web Mercator
 │   ├── desenhar_rede.py                 # Gera imagem da MLP (11 -> 14 -> 1)
-│   └── gerar_assets_slides.py           # Gera snapshots headless da Frota 7
+│   ├── gerar_assets_slides.py           # Gera snapshots headless da Frota 7
+│   └── gerar_marcos_evolucao.py         # Gera marcos (0 ms), painel 2x2 e GIF da evolução
 ├── src/
 │   ├── config.py                        # Nós reais, matriz OD, arestas, hiperparâmetros e pesos
 │   ├── mapa_jp.py                       # Grafo, Haversine, Dijkstra e projeção Web Mercator

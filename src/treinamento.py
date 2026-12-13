@@ -1035,8 +1035,23 @@ def executar_modo_evolucao(
     fps: int,
     intervalo: int,
     semente: Optional[int],
+    ao_vivo: bool = False,
 ) -> None:
     mapa = MapaJoaoPessoa()
+    caminho_marcos = config.RESULTADOS_DIR / f"marcos_evolucao_f{num_onibus}.npz"
+    if not ao_vivo and caminho_marcos.exists():
+        from src.visualizacao import executar_replay_evolucao
+
+        print(
+            f"[Replay Instantâneo] Carregando marcos da evolução salvos em: {caminho_marcos}"
+        )
+        executar_replay_evolucao(
+            mapa=mapa,
+            caminho_marcos=caminho_marcos,
+            fps=fps,
+        )
+        return
+
     ag = AlgoritmoGenetico(
         mapa=mapa,
         num_onibus=num_onibus,
@@ -1135,6 +1150,11 @@ def criar_parser() -> argparse.ArgumentParser:
         help=f"Semente aleatória para reprodutibilidade (padrão: {config.SEMENTE_PADRAO}).",
     )
     parser.add_argument(
+        "--ao-vivo",
+        action="store_true",
+        help="Com --evolucao, força treino em tempo real no Pygame em vez do replay instantâneo de marcos.",
+    )
+    parser.add_argument(
         "--modelo",
         type=str,
         default=None,
@@ -1172,6 +1192,7 @@ def main() -> None:
             fps=args.fps,
             intervalo=args.intervalo,
             semente=args.seed,
+            ao_vivo=args.ao_vivo,
         )
     elif args.comparar_frota:
         executar_comparativo_frota(

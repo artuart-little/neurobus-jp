@@ -6,11 +6,7 @@ __pycache__/
 .pytest_cache/
 
 # Pastas internas que NÃO devem ir para o GitHub
-docs/
-slides_assets/
 resultados_antigos/
-**/docs/
-**/slides_assets/
 **/resultados_antigos/
 
 # Arquivos locais de SO e IDE

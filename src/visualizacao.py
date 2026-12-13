@@ -1,8 +1,10 @@
 """Interface gráfica Pygame v4.2 sobre o mapa real de João Pessoa: teto simétrico e tempo a bordo."""
 
 import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple, Union
 
+import numpy as np
 import pygame
 
 from src import config
@@ -307,17 +309,68 @@ class VisualizadorNeuroBus:
         p_dir = (tip_x - ux * tam - px * asa, tip_y - uy * tam - py * asa)
         pygame.draw.polygon(surf, cor_rgba, [(tip_x, tip_y), p_esq, p_dir])
 
+    def _desenhar_linha_tracejada(
+        self,
+        surf: pygame.Surface,
+        cor_rgba: Tuple[int, int, int, int],
+        p1: Tuple[int, int],
+        p2: Tuple[int, int],
+        largura: int = 2,
+        comp_traco: float = 8.0,
+        comp_espaco: float = 6.0,
+    ) -> None:
+        dx = float(p2[0] - p1[0])
+        dy = float(p2[1] - p1[1])
+        comp = math.hypot(dx, dy)
+        if comp < 2.0:
+            return
+        ux, uy = dx / comp, dy / comp
+        pos = 0.0
+        while pos < comp:
+            fim = min(comp, pos + comp_traco)
+            a = (int(p1[0] + ux * pos), int(p1[1] + uy * pos))
+            b = (int(p1[0] + ux * fim), int(p1[1] + uy * fim))
+            pygame.draw.line(surf, cor_rgba, a, b, largura)
+            pos += comp_traco + comp_espaco
+
     def _desenhar_malha_fixa(
         self,
         ambiente: AmbienteJoaoPessoa,
         filtro_onibus: Optional[int],
         mostrar_info_corredores: bool,
+        linha_fantasma: Optional[LinhaFixa] = None,
     ) -> None:
         """Desenha as linhas fixas em estilo mapa de transporte limpo (sem teia de aranha)."""
         self.camada_rotas.fill((0, 0, 0, 0))
         linhas = ambiente.linhas_fixas
         n_linhas = len(linhas)
         faixas_aresta = _agrupar_faixas_por_aresta(linhas)
+
+        # Modo Comparação (Diff): rastro tracejado da rota inicial (Marco 1) por baixo da linha isolada
+        if filtro_onibus is not None and linha_fantasma is not None:
+            rota_f = linha_fantasma.rota_ida_ids
+            for a, b in zip(rota_f[:-1], rota_f[1:]):
+                pa, pb = self.posicoes_px[a], self.posicoes_px[b]
+                self._desenhar_linha_tracejada(
+                    self.camada_rotas,
+                    (248, 113, 113, 155),
+                    pa,
+                    pb,
+                    largura=3,
+                    comp_traco=9.0,
+                    comp_espaco=6.0,
+                )
+            txt_diff = self.fonte_mini.render(
+                "Tracejado vermelho: rota no Marco 1 (Sem Treino) · Sólido: rota atual [D]",
+                True,
+                (254, 202, 202),
+            )
+            r_diff = txt_diff.get_rect(topleft=(14, 34)).inflate(14, 7)
+            pygame.draw.rect(self.camada_rotas, (15, 23, 42, 224), r_diff, border_radius=6)
+            pygame.draw.rect(
+                self.camada_rotas, (248, 113, 113, 175), r_diff, width=1, border_radius=6
+            )
+            self.camada_rotas.blit(txt_diff, txt_diff.get_rect(center=r_diff.center))
 
         for idx, ln in enumerate(linhas):
             cor_rgb = _cor_onibus(idx)
@@ -504,17 +557,25 @@ class VisualizadorNeuroBus:
                     cor_no = _interpolar_cor(cor_no, (30, 41, 59), 0.65)
                 raio = int(6.5 + min(qtd_fila, 50) * 0.11)
 
+                pico_espera_no = max(espera, float(ambiente.max_espera_por_no_np[idx_n]))
                 if destacar_criticos and (
-                    visitas == 0 or espera > config.LIMITE_SLA_ESPERA
+                    visitas == 0 or pico_espera_no > config.LIMITE_SLA_ESPERA
                 ):
-                    cor_alerta = COR_VERMELHO if visitas == 0 else COR_SLA_ALERTA
-                    pygame.draw.circle(self.tela, cor_alerta, (px, py), raio + 6, width=2)
-                    tag_txt = "0 VIS" if visitas == 0 else f"{int(espera)}p"
+                    if visitas == 0:
+                        cor_alerta = COR_VERMELHO
+                        pygame.draw.circle(self.tela, cor_alerta, (px, py), raio + 9, width=2)
+                        pygame.draw.circle(self.tela, (254, 202, 202), (px, py), raio + 5, width=2)
+                        tag_txt = "ESQUECIDA"
+                    else:
+                        cor_alerta = COR_SLA_ALERTA
+                        pygame.draw.circle(self.tela, cor_alerta, (px, py), raio + 6, width=2)
+                        tag_txt = f"SLA:{int(round(pico_espera_no))}p"
                     tag_surf = self.fonte_badge.render(tag_txt, True, (9, 15, 28))
-                    tag_rect = tag_surf.get_rect(midleft=(px + raio + 5, py - 7))
+                    tag_rect = tag_surf.get_rect(midleft=(px + raio + 6, py - 8))
+                    tag_rect.clamp_ip(pygame.Rect(6, 30, self.largura_mapa - 12, self.altura - 42))
                     pygame.draw.rect(
                         self.camada_pills,
-                        (*cor_alerta, 235),
+                        (*cor_alerta, 240),
                         tag_rect.inflate(5, 2),
                         border_radius=4,
                     )
@@ -683,6 +744,97 @@ class VisualizadorNeuroBus:
             )
             self.tela.blit(txt_b, rect_b)
 
+    def _desenhar_card_evolucao(
+        self,
+        info_evolucao: Dict[str, object],
+        pad_x: int,
+        y_card: int,
+        larg_interna: int,
+        alt_card: int,
+    ) -> None:
+        """Desenha mini-curva do Fitness (Ger 0 -> Final) + deltas diretos vs. Marco 1."""
+        card = pygame.Rect(pad_x, y_card, larg_interna, alt_card)
+        pygame.draw.rect(self.tela, (18, 29, 49), card, border_radius=8)
+        pygame.draw.rect(self.tela, (56, 189, 248), card, width=1, border_radius=8)
+
+        idx_m = int(info_evolucao.get("marco_idx", 0))
+        tot_m = int(info_evolucao.get("total_marcos", 1))
+        rotulo = str(info_evolucao.get("rotulo", ""))
+        ger_m = int(info_evolucao.get("geracao", 0))
+        d_entr = int(info_evolucao.get("delta_entregues", 0))
+        d_dir = int(info_evolucao.get("delta_diretas", 0))
+        esq_ini = int(info_evolucao.get("esq_inicial", 0))
+        esq_atu = int(info_evolucao.get("esq_atual", 0))
+        esp_ini = float(info_evolucao.get("espera_inicial", 0.0))
+        esp_atu = float(info_evolucao.get("espera_atual", 0.0))
+
+        cab = f"MARCO {idx_m + 1}/{tot_m} · {rotulo}"
+        if len(cab) > 46:
+            cab = cab[:45] + "…"
+        self.tela.blit(
+            self.fonte_subtitulo.render(cab, True, COR_AMARELO),
+            (card.x + 10, card.y + 6),
+        )
+
+        # Mini-curva de Fitness à esquerda + Deltas à direita
+        plot_rect = pygame.Rect(card.x + 10, card.y + 25, int(larg_interna * 0.48), alt_card - 33)
+        pygame.draw.rect(self.tela, (9, 15, 28), plot_rect, border_radius=5)
+        pygame.draw.rect(self.tela, COR_BORDA_HUD, plot_rect, width=1, border_radius=5)
+
+        hist_melhor = info_evolucao.get("historico_melhor")
+        hist_media = info_evolucao.get("historico_media")
+        if hist_melhor is not None and len(hist_melhor) >= 2:
+            arr_m = np.asarray(hist_melhor, dtype=np.float64)
+            arr_med = (
+                np.asarray(hist_media, dtype=np.float64)
+                if hist_media is not None and len(hist_media) == len(arr_m)
+                else None
+            )
+            ymin = float(min(arr_m.min(), arr_med.min() if arr_med is not None else arr_m.min()))
+            ymax = float(arr_m.max())
+            fit_atual_val = float(info_evolucao.get("fitness_atual", arr_m[0]))
+            ymin = min(ymin, fit_atual_val)
+            ymax = max(ymax, fit_atual_val)
+            span = max(1.0, ymax - ymin)
+            n_pts = len(arr_m)
+
+            def _pt(g_val: float, f_val: float) -> Tuple[int, int]:
+                px_g = plot_rect.x + 5 + int((plot_rect.width - 10) * min(1.0, max(0.0, g_val / max(1, n_pts - 1))))
+                py_f = plot_rect.bottom - 5 - int((plot_rect.height - 10) * ((f_val - ymin) / span))
+                return px_g, py_f
+
+            if arr_med is not None:
+                pts_med = [_pt(i, float(arr_med[i])) for i in range(0, n_pts, max(1, n_pts // 65))]
+                if len(pts_med) >= 2:
+                    pygame.draw.lines(self.tela, (249, 115, 22), False, pts_med, 1)
+
+            pts_m = [_pt(i, float(arr_m[i])) for i in range(0, n_pts, max(1, n_pts // 80))]
+            pts_m.append(_pt(n_pts - 1, float(arr_m[-1])))
+            if len(pts_m) >= 2:
+                pygame.draw.lines(self.tela, (56, 189, 248), False, pts_m, 2)
+
+            p_cur = _pt(ger_m, fit_atual_val)
+            pygame.draw.circle(self.tela, (255, 255, 255), p_cur, 5)
+            pygame.draw.circle(self.tela, COR_AMARELO, p_cur, 3)
+
+        # Deltas comparativos vs. Marco 1 (Inicial Sem Treino)
+        dx_x = plot_rect.right + 10
+        cor_d_entr = COR_VERDE if d_entr > 0 else COR_TEXTO_SECUNDARIO
+        cor_d_dir = COR_VERDE if d_dir > 0 else COR_TEXTO_SECUNDARIO
+        cor_esq = COR_VERDE if esq_atu == 0 else COR_VERMELHO
+        cor_esp = COR_VERDE if esp_atu <= config.LIMITE_SLA_ESPERA else COR_SLA_ALERTA
+        linhas_delta = [
+            (f"Δ Entregas: {d_entr:+d} pax", cor_d_entr),
+            (f"Δ Diretas:  {d_dir:+d} pax", cor_d_dir),
+            (f"Esquecidas: {esq_ini} → {esq_atu}", cor_esq),
+            (f"Espera Máx: {esp_ini:.0f}p → {esp_atu:.1f}p", cor_esp),
+        ]
+        for idx_l, (txt_d, cor_d) in enumerate(linhas_delta):
+            self.tela.blit(
+                self.fonte_mini.render(txt_d, True, cor_d),
+                (dx_x, card.y + 26 + idx_l * 18),
+            )
+
     def _desenhar_hud(
         self,
         ambiente: AmbienteJoaoPessoa,
@@ -693,6 +845,7 @@ class VisualizadorNeuroBus:
         filtro_onibus: Optional[int],
         melhor_fitness_ref: Optional[float],
         mostrar_atalho_pular: bool,
+        info_evolucao: Optional[Dict[str, object]] = None,
     ) -> None:
         x0 = self.largura_mapa
         pygame.draw.rect(
@@ -856,6 +1009,11 @@ class VisualizadorNeuroBus:
             )
         y += 98
 
+        # Reserva espaço compacto acima do rodapé quando o Card de Evolução estiver ativo
+        rodape_y = self.altura - 72
+        alt_card_evo = 104 if info_evolucao is not None else 0
+        limite_inferior_din = (rodape_y - alt_card_evo - 16) if info_evolucao is not None else (self.altura - 84)
+
         # Seção Dinâmica: Linha Fixa Isolada OU Grade da Frota
         if filtro_onibus is not None and 0 <= filtro_onibus < ambiente.num_onibus:
             self._desenhar_card_linha_isolada(
@@ -865,6 +1023,7 @@ class VisualizadorNeuroBus:
                 y=y,
                 larg_interna=larg_interna,
                 conj_excl=conj_excl,
+                limite_inferior=limite_inferior_din,
             )
         else:
             n_circ = sum(1 for ln in ambiente.linhas_fixas if ln.eh_circular)
@@ -884,10 +1043,19 @@ class VisualizadorNeuroBus:
                 y=y,
                 larg_interna=larg_interna,
                 conj_rotas=conj_rotas,
+                limite_inferior=limite_inferior_din,
+            )
+
+        if info_evolucao is not None:
+            self._desenhar_card_evolucao(
+                info_evolucao=info_evolucao,
+                pad_x=pad_x,
+                y_card=rodape_y - alt_card_evo - 10,
+                larg_interna=larg_interna,
+                alt_card=alt_card_evo,
             )
 
         # Rodapé de Controles Interativos
-        rodape_y = self.altura - 72
         pygame.draw.line(
             self.tela,
             COR_BORDA_HUD,
@@ -895,16 +1063,23 @@ class VisualizadorNeuroBus:
             (pad_x + larg_interna, rodape_y - 6),
             1,
         )
-        linha_acao = (
-            "ESPAÇO: Pausar | N: Pular ger. | ESC: Sair"
-            if mostrar_atalho_pular
-            else "ESPAÇO: Pausar | R: Reiniciar | ESC: Sair"
-        )
-        controles = [
-            "1-9 / TAB / ← →: Isolar linha | 0: Todas | C: Corredores/Term.",
-            f"H: Alerta 0-vis/SLA | ↑ / ↓: Velocidade ({passos_por_seg}/s)",
-            linha_acao,
-        ]
+        if info_evolucao is not None:
+            controles = [
+                "N / B: Próximo ou Anterior Marco (0ms) | G: Início ↔ Campeã",
+                "1-9 / TAB / 0: Isolar linha | D: Ghost Diff | H: Alertas SLA",
+                "R: Animar turno | F: Fim (60/60) | ESPAÇO: Pausar | ESC: Sair",
+            ]
+        else:
+            linha_acao = (
+                "ESPAÇO: Pausar | N: Pular ger. | ESC: Sair"
+                if mostrar_atalho_pular
+                else "ESPAÇO: Pausar | R: Reiniciar | ESC: Sair"
+            )
+            controles = [
+                "1-9 / TAB / ← →: Isolar linha | 0: Todas | C: Corredores/Term.",
+                f"H: Alerta 0-vis/SLA | ↑ / ↓: Velocidade ({passos_por_seg}/s)",
+                linha_acao,
+            ]
         for i, linha in enumerate(controles):
             self.tela.blit(
                 self.fonte_mini.render(linha, True, COR_TEXTO_SECUNDARIO),
@@ -918,9 +1093,11 @@ class VisualizadorNeuroBus:
         y: int,
         larg_interna: int,
         conj_rotas: List[set],
+        limite_inferior: Optional[int] = None,
     ) -> None:
         n_bus = ambiente.num_onibus
-        area_disp = (self.altura - 84) - y
+        lim_inf = limite_inferior if limite_inferior is not None else (self.altura - 84)
+        area_disp = max(120, lim_inf - y)
 
         if n_bus <= 5:
             passo = min(58, max(44, area_disp // max(1, n_bus)))
@@ -1030,6 +1207,7 @@ class VisualizadorNeuroBus:
         y: int,
         larg_interna: int,
         conj_excl: List[set],
+        limite_inferior: Optional[int] = None,
     ) -> None:
         """Exibe painel completo da linha fixa isolada com itinerário integral e contagens inteiras."""
         bus = ambiente.onibus[idx]
@@ -1039,7 +1217,8 @@ class VisualizadorNeuroBus:
         tempo_volta = tempos_v[idx]
         voltas = voltas_c[idx]
         porte = classificar_porte_onibus(int(bus.pico_a_bordo))
-        alt_card = (self.altura - 84) - y
+        lim_inf = limite_inferior if limite_inferior is not None else (self.altura - 84)
+        alt_card = lim_inf - y
 
         card = pygame.Rect(pad_x, y, larg_interna, max(200, alt_card))
         pygame.draw.rect(self.tela, COR_CARD_ATIVO, card, border_radius=9)
@@ -1176,6 +1355,8 @@ class VisualizadorNeuroBus:
         melhor_fitness_ref: Optional[float] = None,
         status_banner: Optional[str] = None,
         mostrar_atalho_pular: bool = False,
+        linha_fantasma: Optional[LinhaFixa] = None,
+        info_evolucao: Optional[Dict[str, object]] = None,
     ) -> None:
         self.tela.blit(self.superficie_mapa_base, (0, 0))
         self.tela.blit(self.camada_arestas, (0, 0))
@@ -1183,6 +1364,7 @@ class VisualizadorNeuroBus:
             ambiente,
             filtro_onibus=filtro_onibus,
             mostrar_info_corredores=mostrar_info_corredores,
+            linha_fantasma=linha_fantasma,
         )
         self._desenhar_nos_e_pills(
             ambiente,
@@ -1210,6 +1392,7 @@ class VisualizadorNeuroBus:
             filtro_onibus=filtro_onibus,
             melhor_fitness_ref=melhor_fitness_ref,
             mostrar_atalho_pular=mostrar_atalho_pular,
+            info_evolucao=info_evolucao,
         )
         pygame.display.flip()
 
@@ -1476,6 +1659,246 @@ def executar_visualizacao_evolucao(
                 melhor_fitness_ref=melhor_atual.fitness,
                 status_banner=banner,
                 mostrar_atalho_pular=True,
+            )
+
+            frames += 1
+            if max_frames is not None and frames >= max_frames:
+                break
+
+            if max_frames is None:
+                vis.clock.tick(render_fps)
+    finally:
+        vis.encerrar()
+
+
+def carregar_marcos_evolucao(
+    caminho_marcos: Union[str, Path],
+    mapa: MapaJoaoPessoa,
+) -> Dict[str, object]:
+    """Carrega `marcos_evolucao_f{N}.npz` e pré-simula todos os marcos até Passo 60/60 (< 0,1s)."""
+    origem = Path(caminho_marcos)
+    if not origem.exists():
+        raise FileNotFoundError(f"Arquivo de marcos não encontrado: {origem}")
+
+    with np.load(origem, allow_pickle=False) as dados:
+        num_onibus = int(dados["num_onibus"].item())
+        qtd = int(dados["qtd_marcos"].item())
+        geracoes = [int(g) for g in dados["geracoes_marcos"].tolist()]
+        rotulos = [str(r) for r in dados["rotulos_marcos"].tolist()]
+        pesos_m = dados["pesos_marcos"].astype(np.float64)
+        dna_m = dados["dna_marcos"].astype(np.float64)
+        term_m = dados["terminais_marcos"]
+        hist_melhor = (
+            dados["historico_melhor"].astype(np.float64)
+            if "historico_melhor" in dados
+            else None
+        )
+        hist_media = (
+            dados["historico_media"].astype(np.float64)
+            if "historico_media" in dados
+            else None
+        )
+
+    marcos: List[Dict[str, object]] = []
+    for i in range(qtd):
+        ind = Individuo(
+            num_onibus=num_onibus,
+            pesos=pesos_m[i],
+            terminais_iniciais=[str(t) for t in term_m[i].tolist()],
+            dna_frota=dna_m[i],
+            mapa=mapa,
+        )
+        linhas = ind.construir_linhas(mapa)
+        env = AmbienteJoaoPessoa(mapa=mapa, num_onibus=num_onibus)
+        env.reset(linhas_fixas=linhas)
+        env.simular_episodio_completo()
+        met = env.obter_metricas()
+        fit = float(env.calcular_fitness())
+        marcos.append(
+            {
+                "geracao": geracoes[i],
+                "rotulo": rotulos[i],
+                "individuo": ind,
+                "linhas": linhas,
+                "ambiente_final": env,
+                "metricas": met,
+                "fitness": fit,
+            }
+        )
+
+    return {
+        "num_onibus": num_onibus,
+        "marcos": marcos,
+        "historico_melhor": hist_melhor,
+        "historico_media": hist_media,
+    }
+
+
+def executar_replay_evolucao(
+    mapa: MapaJoaoPessoa,
+    caminho_marcos: Union[str, Path],
+    fps: int = config.FPS_PADRAO,
+    max_frames: Optional[int] = None,
+) -> None:
+    """Replay instantâneo (0 ms) dos marcos da evolução com comparação A/B, alertas SLA e Ghost Diff."""
+    pacote = carregar_marcos_evolucao(caminho_marcos, mapa)
+    num_onibus = int(pacote["num_onibus"])
+    marcos: List[Dict[str, object]] = pacote["marcos"]  # type: ignore[assignment]
+    hist_melhor = pacote["historico_melhor"]
+    hist_media = pacote["historico_media"]
+    qtd_marcos = len(marcos)
+    if qtd_marcos == 0:
+        raise ValueError("Nenhum marco disponível para replay.")
+
+    vis = VisualizadorNeuroBus(
+        mapa=mapa,
+        titulo_janela=f"NeuroBus João Pessoa v4.2 — Replay da Evolução ({num_onibus} Linhas · 0ms)",
+    )
+
+    marco_idx = 0
+    marco_anterior_g = 0
+    animando_turno = False
+    pausado = True
+    progresso_anim = 1.0
+    passos_por_seg = max(1, int(fps))
+    filtro_onibus: Optional[int] = None
+    destacar_criticos = True  # ON por padrão para destacar paradas esquecidas / SLA sumindo!
+    mostrar_info_corredores = False
+    mostrar_diff_fantasma = True
+
+    env_anim = AmbienteJoaoPessoa(mapa=mapa, num_onibus=num_onibus)
+    met_ini = marcos[0]["metricas"]
+    linhas_ini: List[LinhaFixa] = marcos[0]["linhas"]  # type: ignore[assignment]
+
+    def _ativar_marco(novo_idx: int, animar: bool = False) -> None:
+        nonlocal marco_idx, animando_turno, pausado, progresso_anim
+        marco_idx = max(0, min(qtd_marcos - 1, novo_idx))
+        if animar:
+            env_anim.reset(linhas_fixas=marcos[marco_idx]["linhas"])  # type: ignore[arg-type]
+            animando_turno = True
+            pausado = False
+            progresso_anim = 1.0
+        else:
+            animando_turno = False
+            pausado = True
+            progresso_anim = 1.0
+
+    _ativar_marco(0, animar=False)
+    rodando = True
+    frames = 0
+    render_fps = 60
+
+    try:
+        while rodando:
+            for evento in pygame.event.get():
+                if evento.type == pygame.QUIT:
+                    rodando = False
+                elif evento.type == pygame.KEYDOWN:
+                    if evento.key == pygame.K_ESCAPE:
+                        rodando = False
+                    elif evento.key in (pygame.K_n, pygame.K_PAGEDOWN, pygame.K_RIGHTBRACKET):
+                        _ativar_marco((marco_idx + 1) % qtd_marcos, animar=False)
+                    elif evento.key in (
+                        pygame.K_b,
+                        pygame.K_p,
+                        pygame.K_PAGEUP,
+                        pygame.K_LEFTBRACKET,
+                    ):
+                        _ativar_marco((marco_idx - 1) % qtd_marcos, animar=False)
+                    elif evento.key == pygame.K_g:
+                        # Alternância A/B instantânea: Marco 1 (Sem Treino) <-> Último Marco (Campeã)
+                        if marco_idx != qtd_marcos - 1:
+                            marco_anterior_g = marco_idx
+                            _ativar_marco(qtd_marcos - 1, animar=False)
+                        else:
+                            alvo_volta = marco_anterior_g if marco_anterior_g != qtd_marcos - 1 else 0
+                            _ativar_marco(alvo_volta, animar=False)
+                    elif evento.key in (pygame.K_r, pygame.K_a):
+                        _ativar_marco(marco_idx, animar=True)
+                    elif evento.key == pygame.K_f:
+                        _ativar_marco(marco_idx, animar=False)
+                    elif evento.key == pygame.K_SPACE:
+                        if not animando_turno:
+                            _ativar_marco(marco_idx, animar=True)
+                        else:
+                            pausado = not pausado
+                    elif evento.key == pygame.K_d:
+                        mostrar_diff_fantasma = not mostrar_diff_fantasma
+                    elif evento.key == pygame.K_h:
+                        destacar_criticos = not destacar_criticos
+                    elif evento.key == pygame.K_c:
+                        mostrar_info_corredores = not mostrar_info_corredores
+                    elif evento.key in (pygame.K_UP, pygame.K_PLUS, pygame.K_EQUALS):
+                        passos_por_seg = min(25, passos_por_seg + 1)
+                    elif evento.key in (pygame.K_DOWN, pygame.K_MINUS):
+                        passos_por_seg = max(1, passos_por_seg - 1)
+                    else:
+                        filtro_onibus = _tratar_tecla_filtro(evento, filtro_onibus, num_onibus)
+
+            if animando_turno and not pausado:
+                if progresso_anim >= 1.0 and not env_anim.concluido:
+                    env_anim.executar_passo_ciclo()
+                    progresso_anim = 0.0
+                if progresso_anim < 1.0:
+                    delta = 0.5 if max_frames is not None else (passos_por_seg / float(render_fps))
+                    progresso_anim = min(1.0, progresso_anim + delta)
+                if env_anim.concluido and progresso_anim >= 1.0:
+                    animando_turno = False
+                    pausado = True
+
+            marco_cur = marcos[marco_idx]
+            env_exibir: AmbienteJoaoPessoa = (
+                env_anim if animando_turno else marco_cur["ambiente_final"]  # type: ignore[assignment]
+            )
+            met_cur = marco_cur["metricas"]
+            fit_cur = float(marco_cur["fitness"])
+            ger_cur = int(marco_cur["geracao"])
+            rot_cur = str(marco_cur["rotulo"])
+
+            linha_fantasma = None
+            if (
+                mostrar_diff_fantasma
+                and filtro_onibus is not None
+                and marco_idx > 0
+                and 0 <= filtro_onibus < len(linhas_ini)
+            ):
+                linha_fantasma = linhas_ini[filtro_onibus]
+
+            info_evo = {
+                "marco_idx": marco_idx,
+                "total_marcos": qtd_marcos,
+                "geracao": ger_cur,
+                "rotulo": rot_cur,
+                "fitness_atual": fit_cur,
+                "historico_melhor": hist_melhor,
+                "historico_media": hist_media,
+                "delta_entregues": int(met_cur["entregues"]) - int(met_ini["entregues"]),
+                "delta_diretas": int(met_cur["entregues_diretos"]) - int(met_ini["entregues_diretos"]),
+                "esq_inicial": int(met_ini["qtd_nos_nao_visitados"]),
+                "esq_atual": int(met_cur["qtd_nos_nao_visitados"]),
+                "espera_inicial": float(met_ini["max_espera"]),
+                "espera_atual": float(met_cur["max_espera"]),
+            }
+
+            banner = (
+                f"MARCO {marco_idx + 1}/{qtd_marcos} — {rot_cur}  |  "
+                f"[N/B] Trocar Marco (0ms) · [G] Início ↔ Campeã"
+            )
+            vis.desenhar_quadro(
+                ambiente=env_exibir,
+                geracao=ger_cur,
+                modo_titulo=f"EVOLUÇÃO {marco_idx + 1}/{qtd_marcos}",
+                passos_por_seg=passos_por_seg,
+                pausado=pausado,
+                progresso_anim=progresso_anim,
+                filtro_onibus=filtro_onibus,
+                destacar_criticos=destacar_criticos,
+                mostrar_info_corredores=mostrar_info_corredores,
+                melhor_fitness_ref=fit_cur,
+                status_banner=banner,
+                mostrar_atalho_pular=False,
+                linha_fantasma=linha_fantasma,
+                info_evolucao=info_evo,
             )
 
             frames += 1
